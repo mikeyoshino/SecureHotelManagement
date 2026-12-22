@@ -1,0 +1,8 @@
+@model string
+<h1>Verify sign in</h1>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@Model" />
+    <label>Authenticator code<input name="code" required inputmode="numeric" autocomplete="one-time-code" /></label>
+    <button>Verify</button>
+</form>

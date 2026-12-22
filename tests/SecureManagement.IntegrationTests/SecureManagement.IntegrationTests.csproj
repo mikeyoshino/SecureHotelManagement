@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/SecureManagement.Rooms/SecureManagement.Rooms.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Housekeeping/SecureManagement.Housekeeping.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Identity/SecureManagement.Identity.csproj" />
+    <ProjectReference Include="../../src/SecureManagement.Infrastructure/SecureManagement.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Otp.NET" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecureManagement · UI specification</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="guide.css">
+  <script defer src="guide.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#colors"><span class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</span></a>
+    <nav aria-label="UI specification"><a href="#colors">Colors</a><a href="#usage">Usage</a><a href="#components">Components</a><a href="#rooms">Rooms</a><a href="#access">Staff access</a></nav>
+    <a class="download" href="tokens.css" download><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Tokens<span>.css</span></a>
+  </div>
+</header>
+<main class="wrap">
+<section id="colors" aria-labelledby="colors-title">
+  <div class="print-bar"><span class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</span><span>UI specification &nbsp; / &nbsp; 01</span></div>
+  <div class="intro"><div class="eyebrow">UI specification <span>/</span> 01</div>
+    <h1 id="colors-title">Color palette</h1>
+    <p><span class="screen-only">Select a swatch to copy its hex value. </span>The outlined row in each scale marks shade 500.</p>
+  </div>
+  <div class="scales" id="scales"></div>
+<div class="footnote"><span>50 swatches · 5 scales</span><a href="#usage">Check contrast <span aria-hidden="true">↓</span></a></div>
+</section>
+<section id="usage" aria-labelledby="usage-title">
+  <div class="print-bar"><span class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</span><span>UI specification &nbsp; / &nbsp; 02</span></div>
+  <div class="intro"><div class="eyebrow">UI specification <span>/</span> 02</div>
+    <h1 id="usage-title">Color in use</h1>
+    <p>Choose colors by purpose. Use the same names in the room directory and on staff sign-in screens.</p>
+  </div>
+  <div class="usage-grid">
+  <article class="panel">
+    <h2>Interface colors</h2>
+    <p>Text or control color on its intended surface.</p>
+    <table><thead><tr><th>Use</th><th>Foreground</th><th>Surface</th><th>Ratio</th></tr></thead><tbody id="pairs"></tbody></table>
+  </article>
+  <div class="stack">
+    <article class="panel">
+      <h2>Contrast <span class="screen-only">checker</span><span class="print-only">example</span></h2>
+      <p class="screen-only">Try any two colors from the palette.</p>
+      <p class="print-only">White text on the primary button meets the normal text target.</p>
+      <div class="controls">
+        <label>Foreground<select id="fg"></select></label>
+        <button id="swap" aria-label="Swap foreground and surface" title="Swap colors">⇄</button>
+        <label>Surface<select id="bg"></select></label>
+      </div>
+      <div class="sample" id="sample">
+        <b>Room 101</b><span>Room details</span>
+      </div>
+      <div class="verdict" aria-live="polite"><b id="ratio"></b><span id="assessment"></span></div>
+    </article>
+    <article class="panel rules">
+      <h2>Minimum contrast</h2>
+      <p><b>4.5:1</b> for normal text, including hints, button labels and validation messages.</p>
+      <p><b>3:1</b> for essential icons, control boundaries, focus indicators and large text.</p>
+      <p>Compare unrounded values. White on red-600 is 4.45:1, which misses the normal text target.</p>
+    </article>
+  </div>
+</div>
+</section>
+<section id="components" aria-labelledby="components-title">
+  <div class="print-bar"><span class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</span><span>UI specification &nbsp; / &nbsp; 03</span></div>
+  <div class="intro"><div class="eyebrow">UI specification <span>/</span> 03</div>
+    <h1 id="components-title">Components</h1>
+    <p>Use one primary action per task. Give every field a visible label and keep feedback close to the action.</p>
+  </div>
+  <div class="components-grid">
+  <article class="panel">
+    <h2>Type scale</h2>
+    <p>Segoe UI with a system sans-serif fallback.</p>
+    <div class="type-row"><b class="display">Rooms</b><code>32 / 40 · 650</code></div>
+    <div class="type-row"><b class="heading">Room details</b><code>20 / 28 · 650</code></div>
+    <div class="type-row"><span>Enter a room number.</span><code>16 / 24 · 400</code></div>
+    <div class="type-row"><span class="label">Room number</span><code>14 / 20 · 600</code></div>
+    <div class="type-row"><span class="caption">Up to 32 characters</span><code>14 / 20 · 400</code></div>
+  </article>
+  <article class="panel">
+    <h2>Actions</h2>
+    <p>44 px minimum height · 8 px radius · 16 px side padding</p>
+    <div class="specimens">
+      <div><span class="btn">Add room</span>Default</div>
+      <div><span class="btn hover">Add room</span>Hover</div>
+      <div><span class="btn pressed">Add room</span>Pressed</div>
+      <div><span class="btn focused">Add room</span>Focus</div>
+      <div><span class="btn disabled">Add room</span>Disabled</div>
+      <div><span class="btn secondary">Refresh</span>Secondary</div>
+    </div>
+    <p>Keyboard focus uses a 3 px blue outline with a 3 px gap. Keep the label legible while saving.</p>
+  </article>
+  <article class="panel">
+    <h2>Form fields</h2>
+    <p>Put the label above the input. Keep the value on error.</p>
+    <div class="fields">
+      <div><span class="label">Room number</span><span class="field">101A</span><small>Up to 32 characters</small></div>
+      <div><span class="label">Room number</span><span class="field invalid">101</span><small class="error-text">This room number is already in use.</small></div>
+    </div>
+    <h3>Spacing</h3>
+    <div class="space-scale"><span><i style="width:4px"></i>4</span><span><i style="width:8px"></i>8</span><span><i style="width:12px"></i>12</span><span><i style="width:16px"></i>16</span><span><i style="width:24px"></i>24</span><span><i style="width:32px"></i>32</span><span><i style="width:48px"></i>48</span></div>
+  </article>
+  <article class="panel">
+    <h2>Feedback</h2>
+    <p>Pair every status color with an icon and a message.</p>
+    <div class="notice info"><i aria-hidden="true">i</i>Loading rooms…</div>
+    <div class="notice success"><i aria-hidden="true">✓</i>Room 104 created.</div>
+    <div class="notice warning"><i aria-hidden="true">!</i>Session expired. Sign in again.</div>
+    <div class="notice error"><i aria-hidden="true">×</i>Access denied. Contact your hotel manager.</div>
+  </article>
+</div>
+</section>
+<section id="rooms" aria-labelledby="rooms-title">
+  <div class="print-bar"><span class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</span><span>UI specification &nbsp; / &nbsp; 04</span></div>
+  <div class="intro"><div class="eyebrow">UI specification <span>/</span> 04</div>
+    <h1 id="rooms-title">Room directory</h1>
+    <p>Managers can add rooms. Viewers can browse and open details. All room numbers shown here are examples.</p>
+  </div>
+  <div class="room-demo panel">
+  <div class="demo-tools">
+    <button id="reset">Reset sample</button>
+    <div class="segmented" role="group" aria-label="Preview access">
+      <button data-role="Manager" aria-pressed="true">Manager</button>
+      <button data-role="Viewer" aria-pressed="false">Viewer</button>
+    </div>
+  </div>
+  <div class="hotel" id="hotel">
+    <div class="hotel-heading">
+      <div><span class="caption">Hotel operations</span><h2 class="display">Rooms</h2></div>
+      <button class="btn secondary" id="refresh">Refresh</button>
+      <button class="btn" id="add"><span aria-hidden="true">＋</span> Add room</button>
+    </div>
+    <div role="status" id="room-status"></div>
+    <div class="tiles" id="tiles"></div>
+    <form id="create" class="demo-form" hidden>
+      <label for="number">Room number</label>
+      <input id="number" required maxlength="32" autocomplete="off" aria-describedby="hint">
+      <small id="hint">Enter up to 32 characters.</small>
+      <div class="row"><button class="btn">Create room</button><button type="button" class="btn secondary" id="cancel">Cancel</button></div>
+    </form>
+  </div>
+  <div class="footnote"><span id="instruction">Select a room for details, or add 101 to see duplicate validation.</span><span>Local example only</span></div>
+</div>
+<div class="guidance">
+  <div><h3>Directory</h3><p>Use a 1200 px content limit and 16 px grid gaps. Make the whole room tile one link. Show the full number, including leading zeros.</p></div>
+  <div><h3>Compact screens</h3><p>At 640 px and below, wrap the toolbar below the title. Fit two columns when each has 156 px, then switch to one.</p></div>
+  <div><h3>States</h3><p>Keep Refresh available on an empty list. On session expiry, clear room data and offer Staff sign in. On access denial, hide all room details.</p></div>
+</div>
+</section>
+<section id="access" aria-labelledby="access-title">
+  <div class="print-bar"><span class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</span><span>UI specification &nbsp; / &nbsp; 05</span></div>
+  <div class="intro"><div class="eyebrow">UI specification <span>/</span> 05</div>
+    <h1 id="access-title">Staff access</h1>
+    <p>Keep the same colors, control sizes and focus treatment when the browser moves to the identity service.</p>
+  </div>
+  <div class="access-grid">
+  <div class="access-view">
+    <div class="account">
+      <div class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</div>
+      <h2 class="display">Staff sign in</h2>
+      <span class="label">Username</span>
+      <div class="field">ManagerA</div>
+      <span class="label">Password</span>
+      <div class="field">••••••••••••</div>
+      <div class="btn">Sign in</div>
+    </div>
+  </div>
+  <div class="access-view">
+    <div class="account">
+      <div class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 24V9l12-3v18m0-13h4v13M6 24h20" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="16" r="1.5" fill="white"/></svg>SecureManagement</div>
+      <h2 class="display">Verify sign in</h2>
+      <p>Enter the code from your authenticator app.</p>
+      <span class="label">Authenticator code</span>
+      <div class="field invalid digits">054820</div>
+      <small class="error-text">Unable to verify that code.</small>
+      <div class="btn">Verify</div>
+    </div>
+  </div>
+</div>
+<div class="guidance">
+  <div><h3>Sign in</h3><p>Use a single column up to 432 px wide. Offer password manager support and keep failure messages generic.</p></div>
+  <div><h3>Authenticator</h3><p>Use one text field with a numeric keyboard. Allow paste and leading zeros. Show setup keys only during enrollment.</p></div>
+  <div><h3>Sign out</h3><p>Use a secondary action in the toolbar. On the confirmation page, use one primary button labeled “Sign out of this device”.</p></div>
+</div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>

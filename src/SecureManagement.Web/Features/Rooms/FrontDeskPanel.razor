@@ -1,0 +1,212 @@
+@inject RoomsApiClient Api
+
+<h3>@(Detail.Room.Occupied ? "ผู้เข้าพักและการจองถัดไป" : "การจองถัดไป")</h3>
+@if (Detail.Reservations is { Length: 0 }) { <small>ยังไม่มีการจองถัดไป</small> }
+@if(Detail.Room.Overdue){<AppFeedback Error="เกินกำหนดออก กรุณาตรวจสอบการจองที่มาถึงวันนี้" />}
+@foreach(var entry in Detail.Reservations!)
+{
+    <button class="reservation" @onclick="()=>Choose(entry)">
+        <span class="ic-box blue"><Glyph Name="@(entry.Status=="InHouse"?"UserRound":"CalendarDays")" /></span>
+        <span><strong>@entry.Booking.Name</strong>
+            <small>@entry.Booking.Arrival – @entry.Booking.Departure @(entry.Waiting?"· รอห้อง":"")</small>
+            @if(entry.Cancellation!=null){<small class="orange">รออนุมัติยกเลิก · @entry.Cancellation</small>}
+            @if(entry.Status=="Held"){<small>หมดเวลา @entry.Expires?.ToString("HH:mm 'UTC'")</small>}
+        </span>
+        <span class="status blue">@Status(entry.Status)</span>
+    </button>
+}
+@if (Detail.Actions.Contains("Book") && view is not ("New" or "Review"))
+{
+    <footer class="sticky"><button @onclick="NewBooking">จองห้องนี้</button></footer>
+}
+<AppFeedback Error="@localError" />
+@if(chosen!=null)
+{
+    <div class="entry">
+        <h3>@a.Name</h3><p>@a.Phone · @a.Source · @a.Adults ผู้ใหญ่ @a.Children เด็ก</p>
+        <p>@a.Requests @(a.Vip?"· VIP":"") · @a.Selected[0].Rate.ToString("N2") THB / คืน</p>
+        @if(chosen.Status=="Held")
+        {
+            <p>การจองกลุ่ม @chosen.Group.Length ห้อง</p>
+            @foreach(var room in a.Selected.Where(x=>x.Warning))
+            {
+                <p class="orange">ห้อง @room.Number · OOS</p>
+            }
+            @Ack
+            <button @onclick='()=>Send("Confirm")'>ยืนยันการจอง</button>
+            <button class="light" @onclick='()=>Send("Release")'>ปล่อยห้อง</button>
+        }
+        @if(chosen.Status=="Confirmed")
+        {
+            <div class="actions">
+                <button class="light" @onclick='()=>view="Edit"'>แก้ไข</button>
+                <button class="light" @onclick='()=>view="Reassign"'>เปลี่ยนห้อง</button>
+                <button class="light" @onclick='()=>view="Cancel"'>ยกเลิกการจอง</button>
+                @if(a.Arrival<=Detail.Today && a.Departure>Detail.Today){<button @onclick='()=>view="CheckIn"'>เช็กอิน</button>}
+            </div>
+        }
+        @if(chosen.Status=="InHouse")
+        {
+            <div class="actions">
+                <button class="light" @onclick='()=>Send("Dnd")'>@(Detail.Room.Dnd?"ยกเลิกห้ามรบกวน":"ห้ามรบกวน")</button>
+                <button class="light" @onclick='()=>view="Departure"'>เปลี่ยนเวลาออก</button>
+                <button class="light" @onclick='()=>view="Move"'>ย้ายห้อง</button>
+                <button @onclick='()=>view="CheckOut"'>เช็กเอาต์</button>
+            </div>
+        }
+    </div>
+}
+@if(view is "New" or "Edit")
+{
+    <div class="pair">
+        <label>วันเข้า<input type="date" @bind="a.Arrival"/></label>
+        <label>วันออก<input type="date" @bind="a.Departure"/></label>
+    </div>
+    <label>ชื่อผู้เข้าพัก<input @bind="a.Name" maxlength="150"/></label>
+    <label>โทรศัพท์<input type="tel" @bind="a.Phone" maxlength="40"/></label>
+    <div class="pair">
+        <label>ผู้ใหญ่ต่อห้อง<input type="number" min="1" @bind="a.Adults"/></label>
+        <label>เด็กต่อห้อง<input type="number" min="0" @bind="a.Children"/></label>
+    </div>
+    @if(view=="New"){<label>จำนวนห้องประเภทเดียวกัน<input type="number" min="1" max="10" @bind="a.Quantity"/></label>}
+    <label>ช่องทาง<input @bind="a.Source"/></label>
+    <label>คำขอพิเศษ<textarea @bind="a.Requests"></textarea></label>
+    <label><input type="checkbox" @bind="a.Vip"/> เตรียมห้อง VIP</label>
+    @if(view=="New"){<button @onclick="Quote">ตรวจสอบราคาและห้องว่าง</button>}
+    else{@Ack <button @onclick='()=>Send("Edit")'>บันทึกการจอง</button>}
+}
+@if(view=="Review" && quote!=null)
+{
+    <h3>ตรวจสอบการจอง · @a.Name</h3>
+    <p>@a.Arrival – @a.Departure · @(a.Departure.DayNumber-a.Arrival.DayNumber) คืน</p>
+    @foreach(var x in quote.Rooms){<p>ห้อง @x.Number · @x.Rate.ToString("N2") / คืน @(x.Warning?"· OOS":"")</p>}
+    <h3>รวม @quote.Total.ToString("N2") @quote.Currency</h3>
+    @Ack
+    <div class="actions">
+        <button class="light" @onclick='()=>view="New"'>แก้ไข</button>
+        <button class="light" @onclick='()=>Send("Hold")'>พักการจอง 30 นาที</button>
+        <button @onclick='()=>Send("Confirm")'>ยืนยันการจอง</button>
+    </div>
+}
+@if(view=="Cancel")
+{
+    <label>เหตุผล<input @bind="a.Reason"/></label>
+    @if(Detail.Actions.Contains("DecideCancellation"))
+    {
+        <button @onclick='()=>Send("Approve")'>ยืนยันยกเลิก</button>
+        @if(chosen?.Cancellation!=null){<button class="light" @onclick='()=>Send("Reject")'>ปฏิเสธคำขอ</button>}
+    }
+    else{<button @onclick='()=>Send("Request")'>ขออนุมัติยกเลิก</button>}
+}
+@if(view=="CheckIn")
+{
+    @if(Detail.Room.Occupied || Detail.Room.Cleaning!="Clean")
+    {
+        <p>ห้องยังไม่พร้อม</p>
+        <button @onclick='()=>Send("Queue")'>รอห้อง · เร่งทำห้อง</button>
+        <button class="light" @onclick='()=>view="Reassign"'>หาห้องอื่น</button>
+    }
+    else
+    {
+        <label><input type="checkbox" @bind="stay.Verified"/> ตรวจสอบตัวตนแล้ว</label>
+        <label><input type="checkbox" @bind="stay.Terms"/> ยอมรับเงื่อนไขแล้ว</label>
+        @Ack
+        <button @onclick='()=>Send("CheckIn")'>ยืนยันเช็กอิน</button>
+    }
+}
+@if(view is "Move" or "Reassign")
+{
+    <label>ห้องปลายทาง<select @bind="a.Destination"><option value="@Guid.Empty">เลือกห้อง</option>
+    @foreach(var x in Detail.Alternatives!.Where(x=>x.Adults>=a.Adults && x.Children>=a.Children))
+    {
+        <option value="@x.Id">@x.Number · @(x.Ready?"พร้อมเข้า":x.Mode=="OOS"?"OOS":"ตรวจสอบสถานะ")</option>
+    }
+    </select></label>
+    @if(view=="Move"){<label>เหตุผล<input @bind="stay.Reason"/></label>}
+    @Ack
+    <button @onclick="()=>Send(view)">ยืนยันย้ายห้อง</button>
+}
+@if(view=="Departure")
+{
+    <label>วันที่ออก<input type="date" @bind="stay.Departure"/></label>
+    <label>เวลาออกที่อนุมัติ<input type="time" @bind="stay.Late"/></label>
+    <button @onclick='()=>Send("Departure")'>ยืนยันวันออก</button>
+}
+@if(view=="CheckOut")
+{
+    <p>ยืนยันรายการจากแคชเชียร์ภายนอก ระบบนี้ไม่รับชำระเงิน</p>
+    <label><input type="checkbox" @bind="stay.Balance"/> ชำระยอดคงค้างแล้ว</label>
+    <label><input type="checkbox" @bind="stay.Minibar"/> ตรวจมินิบาร์แล้ว</label>
+    <label><input type="checkbox" @bind="stay.Keys"/> ตรวจคืนกุญแจแล้ว</label>
+    <label><input type="checkbox" @bind="stay.Deposit"/> ตรวจเงินมัดจำแล้ว</label>
+    <label>เลขอ้างอิงแคชเชียร์ (ห้ามระบุเลขบัตร)<input @bind="stay.Settlement" maxlength="80"/></label>
+    <button disabled="@(!stay.Balance||!stay.Minibar||!stay.Keys||!stay.Deposit||string.IsNullOrWhiteSpace(stay.Settlement))" @onclick='()=>Send("CheckOut")'>ยืนยันเช็กเอาต์</button>
+}
+@code {
+    [CascadingParameter] private AppModal Modal { get; set; } = null!;
+    [Parameter,EditorRequired] public RoomDrawer Detail {get;set;}=null!;
+    [Parameter] public EventCallback<IRoomWrite> Submit {get;set;}
+    private BookingDetails? chosen;
+    private BookingInput a=new();
+    private StayInput stay=new();
+    private QuoteResponse? quote;
+    private string view="";
+    private string? localError;
+    private readonly CommandForm form=new();
+    private RenderFragment Ack=>@<div>
+        @if(Detail.Room.Mode=="OOS" || chosen?.Status=="Held" && a.Selected.Any(x=>x.Warning) || quote?.Rooms.Any(x=>x.Warning)==true || Detail.Alternatives?.Any(x=>x.Id==a.Destination&&x.Mode=="OOS")==true)
+        {<label class="orange"><input type="checkbox" @bind="a.Acknowledge"/> รับทราบข้อจำกัด OOS</label>}
+    </div>;
+    private static string Status(string s)=>s switch{"InHouse"=>"เข้าพัก","Held"=>"พักการจอง",_=>"ยืนยันแล้ว"};
+    private async Task Choose(BookingDetails entry)
+    {
+        if(!await Modal.ConfirmDiscardAsync())return;
+        chosen=entry;view="";localError=null;quote=null;
+        a=entry.Booking with {};
+        stay=new(){Id=a.Id,Departure=a.Departure,Dnd=!Detail.Room.Dnd};
+        await Modal.MarkCleanAsync();
+    }
+    private async Task NewBooking()
+    {
+        if(!await Modal.ConfirmDiscardAsync())return;
+        a=new(); chosen=null; quote=null; view="New";
+        var available=await Fetch();
+        a.Arrival=available?.Arrival??Detail.Today;
+        a.Departure=a.Arrival.AddDays(1);
+    }
+    private async Task<QuoteResponse?> Fetch()
+    {
+        localError=null;
+        try{return await Api.QuoteAsync(new(Detail.Room.Id,a));}
+        catch(HttpRequestException ex){localError=ex.Message;return null;}
+        catch(TaskCanceledException){localError="หมดเวลา กรุณาลองอีกครั้ง";return null;}
+    }
+    private async Task Quote()
+    {
+        quote=await Fetch();
+        if(quote!=null){a.Selected=quote.Rooms;view="Review";}
+    }
+    private Task Send(string op)
+    {
+        var id=Detail.Room.Id;
+        var versions=new Dictionary<Guid,long>{{id,Detail.Room.Version}};
+        if(chosen==null && quote!=null)foreach(var x in quote.Rooms)versions[x.Id]=x.Version;
+        if(chosen?.Status=="Held")foreach(var x in chosen.Group)versions[x.Id]=x.Version;
+        if(Detail.Alternatives!.FirstOrDefault(x=>x.Id==a.Destination) is {} option)versions[option.Id]=option.Version;
+        stay.Destination=a.Destination;
+        stay.Acknowledge=a.Acknowledge;
+        a.Approve=op=="Approve";
+        var stamp=form.Stamp(new{op,a,stay},versions.Select(x=>new RoomVersion(x.Key,x.Value)).ToArray(),0);
+        IRoomWrite request=op switch{
+            "Hold"=>new HoldRoomsRequest(id,stamp,a),"Confirm"=>new ConfirmRoomsRequest(id,stamp,a),
+            "Release"=>new ReleaseHoldRequest(id,stamp,a),"Edit"=>new EditReservationRequest(id,stamp,a),
+            "Reassign"=>new ReassignRoomRequest(id,stamp,a),"Request"=>new RequestCancellationRequest(id,stamp,a),
+            "Approve" or "Reject"=>new DecideCancellationRequest(id,stamp,a),
+            "Queue"=>new QueueArrivalRequest(id,stamp,stay),"CheckIn"=>new CheckInRequest(id,stamp,stay),
+            "Move"=>new MoveGuestRequest(id,stamp,stay),"Dnd"=>new SetDndRequest(id,stamp,stay),
+            "Departure"=>new ChangeDepartureRequest(id,stamp,stay),"CheckOut"=>new CheckOutRequest(id,stamp,stay),
+            _=>throw new InvalidOperationException()
+        };
+        return Submit.InvokeAsync(request);
+    }
+}

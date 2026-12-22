@@ -1,0 +1,21 @@
+@model string
+<h1>Authenticator app</h1>
+@if (Model == "enabled")
+{
+    <p>Two-factor authentication is enabled.</p>
+}
+else
+{
+    <form method="post">
+        @Html.AntiForgeryToken()
+        @if (!string.IsNullOrEmpty(Model))
+        {
+            <p>Enter this setup key in your authenticator app. Keep it private.</p>
+            <code>@Model</code>
+            <label>Authenticator code<input name="code" required inputmode="numeric" /></label>
+        }
+        <label>Confirm password<input name="password" type="password" required autocomplete="current-password" /></label>
+        <button>@(string.IsNullOrEmpty(Model) ? "Show setup key" : "Enable authenticator")</button>
+    </form>
+}
+<p><a href="https://localhost:7242/">Return to rooms</a></p>

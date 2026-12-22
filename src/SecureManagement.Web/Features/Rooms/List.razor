@@ -1,0 +1,150 @@
+@implements IAsyncDisposable
+@inject RoomsApiClient Api
+@inject Microsoft.JSInterop.IJSRuntime JS
+@using Microsoft.JSInterop
+@using static SecureManagement.Contracts.Rooms.StaffPermissions
+
+<div class="pms">
+@if (board == null)
+{
+    <main class="welcome">
+        <section>
+            <StaylineBrand />
+            <AppFeedback Error="@error" Busy="true" BusyText="กำลังโหลดห้องพัก…" />
+            @if (error != null)
+            {
+                <button class="btn" @onclick="Refresh">ลองใหม่</button>
+                <a class="btn primary" href="/session/login" data-enhance-nav="false">เข้าสู่ระบบอีกครั้ง</a>
+            }
+        </section>
+    </main>
+}
+else
+{
+    <RoomShell Data="board" Queue="@applied.Queue" Menus="Menus()" SetupMenu="SetupMenu"
+               OnQueue="Queue" OnSetup="key => OpenSetup(key)" OnSearch="Search" Create="NewRoom" Refresh="Refresh">
+        <div class="pagehead">
+            <div>
+                <h1 aria-label="@Menus().FirstOrDefault(x => x.Key == applied.Queue).Name">@(applied.Queue == null && !applied.Tiles ? "ห้องพัก" : Menus().FirstOrDefault(x=>x.Key==applied.Queue).Name)</h1>
+                @if (applied.Tiles) { <p>ดูห้องทั้งอาคารและสั่งงานทันที</p> }
+            </div>
+            @if (applied.Tiles)
+            {
+                <div class="tools">
+                    <button class="btn" @onclick="() => Layout(false)"><Glyph Name="List" /> ดูแบบตาราง</button>
+                    @if (Has(Assign) && applied.Queue != "Assign")
+                    {
+                        <button class="btn primary" @onclick='() => Queue("Assign")'><Glyph Name="ListChecks" /> จัดงานแม่บ้าน</button>
+                    }
+                </div>
+            }
+        </div>
+        @if (applied.Tiles || applied.Queue != null)
+        {
+            <div class="stats card">
+                @if (applied.Queue == null)
+                {
+                    <button @onclick='() => Status("Ready")'>พร้อมเข้า<b>@board.Counts.Ready ห้อง</b></button>
+                    <button @onclick='() => Status("InProgress")'>รอทำ / กำลังทำ<b>@(board.Counts.Waiting + board.Counts.Cleaning) ห้อง</b></button>
+                }
+                else
+                {
+                    <button @onclick='() => Status("Waiting")'>รอทำ<b>@board.Counts.Waiting ห้อง</b></button>
+                    <button @onclick='() => Status("Cleaning")'>กำลังทำ<b>@board.Counts.Cleaning ห้อง</b></button>
+                }
+                <button @onclick='() => Status("PendingInspection")'>รอตรวจ<b>@board.Counts.Review ห้อง</b></button>
+            </div>
+        }
+        <div class="refbar">
+            @if (!applied.Tiles)
+            {
+                <div class="tabs">
+                    @foreach (var tab in new[]{("All","ทั้งหมด",board.Counts.All),("Ready","พร้อมเข้า",board.Counts.Ready),("Occupied","มีผู้พัก",board.Counts.Occupied)})
+                    {
+                        <button aria-pressed="@((applied.Status??"All")==tab.Item1 ? "true" : "false")" @onclick="() => Status(tab.Item1)">@tab.Item2 (@tab.Item3)</button>
+                    }
+                </div>
+            }
+            <div class="tools @(applied.Tiles ? "tile-tools" : "")">
+                @if (!applied.Tiles)
+                {
+                    <button class="btn" @onclick="() => Layout(true)"><Glyph Name="LayoutDashboard" /> แผนผัง</button>
+                }
+                <button class="btn" @onclick="OpenFilters"><Glyph Name="Filter" /> ตัวกรอง</button>
+                <AppSearch Label="ค้นหาห้อง" Placeholder="@(applied.Tiles ? "ค้นหาเลขห้องหรือประเภท" : "ค้นหาห้อง")"
+                           @bind-Value="draft.Search" OnSearch="Apply" />
+                @if (applied.Tiles)
+                {
+                    <select aria-label="สถานะห้อง" @bind="draft.Status" @bind:after="Apply">
+                        @foreach (var x in Filters) { <option value="@x.Key">@x.Value</option> }
+                    </select>
+                }
+                else if (Has(Setup))
+                {
+                    <button class="btn primary add-room" @onclick="NewRoom"><Glyph Name="Plus" /> เพิ่มห้อง</button>
+                }
+            </div>
+        </div>
+        @if (applied.Building != null || applied.Floor != null || applied.Status != "All" || !string.IsNullOrWhiteSpace(applied.Search))
+        {
+            <div class="criteria">
+                <span>พบ @board.Total ห้อง</span>
+                @if (applied.Status != null && applied.Status != "All") { <span>@Filters.GetValueOrDefault(applied.Status)</span> }
+                @if (applied.Building != null) { <span>@board.Locations.FirstOrDefault(x=>x.BuildingId==applied.Building)?.Building</span> }
+                @if (applied.Floor != null) { <span>@board.Locations.FirstOrDefault(x=>x.FloorId==applied.Floor)?.Floor</span> }
+                <button @onclick="Reset">ล้างค่า <Glyph Name="X" Size="14"/></button>
+            </div>
+        }
+        @if (panel == null) { <AppFeedback Error="@error" Message="@notice" Busy="busy" /> }
+        @if (board.Total == 0) { <p class="empty card">ไม่พบห้องพักที่ตรงกับเงื่อนไข</p> }
+        else if (applied.Tiles) { <RoomTiles Rows="board.Rows" Open="Open" /> }
+        else
+        {
+            <RoomTable Rows="board.Rows" Open="Open" />
+            <AppPager Label="หน้ารายการห้อง" PageSize="BoardFilter.PageSize" Page="board.Page" Total="board.Total" Go="Go" />
+        }
+        @if (filtersOpen)
+        {
+            <AppModal @ref="filterModal" Id="room-filter" Title="ตัวกรอง" CloseLabel="ปิดตัวกรอง" OnClosed="() => filtersOpen = false">
+                <form @onsubmit="ApplyFilters" @onsubmit:preventDefault>
+                    <label>อาคาร<select @bind="criteria.Building" @bind:after="ClearFloor"><option value="">ทุกอาคาร</option>
+                        @foreach (var x in board.Locations.DistinctBy(x=>x.BuildingId)) { <option value="@x.BuildingId">@x.Building</option> }
+                    </select></label>
+                    <label>ชั้น<select @bind="criteria.Floor"><option value="">ทุกชั้น</option>
+                        @foreach (var x in board.Locations.Where(x=>criteria.Building==null||x.BuildingId==criteria.Building)) { <option value="@x.FloorId">@x.Building · @x.Floor</option> }
+                    </select></label>
+                    <label>สถานะ<select @bind="criteria.Status">
+                        @foreach (var x in Filters) { <option value="@x.Key">@x.Value</option> }
+                    </select></label>
+                    <footer><button type="button" class="light" @onclick="ClearFilters">ล้างค่า</button><button type="submit">นำไปใช้</button></footer>
+                </form>
+            </AppModal>
+        }
+    </RoomShell>
+}
+@if (panel != null)
+{
+    <AppModal @ref="roomModal" Id="room-panel" Drawer="true" Title="@PanelTitle"
+              Subtitle="@(drawer == null ? null : $"{board?.Hotel} · {drawer.Room.Type}")"
+              Loading="@(panelLoad != null)" LoadingText="กำลังโหลดข้อมูลห้องพัก…"
+              LoadError="@loadError" OnRetry="RetryPanel" OnClosed="ClosePanel"
+              ConfirmDiscard="true" CloseDisabled="busy">
+        <AppFeedback Error="@error" Message="@notice" Busy="busy" />
+        @if (stale)
+        {
+            <AppFeedback Error="ข้อมูลเปลี่ยนแล้ว โปรดตรวจสอบก่อนบันทึก" />
+            <button @onclick="ReloadPanel">โหลดข้อมูลล่าสุด</button>
+        }
+        <fieldset disabled="@(busy || stale)">
+            @if (setup != null)
+            {
+                <SetupPanel Data="setup" Section="@(panel.Section!)" EditId="panel.Id" Submit="Submit" @key="setup" />
+            }
+            else if (drawer != null)
+            {
+                <RoomPanel Detail="drawer" Submit="Submit" Edit="EditRoom" @key="drawer" />
+            }
+        </fieldset>
+    </AppModal>
+}
+</div>

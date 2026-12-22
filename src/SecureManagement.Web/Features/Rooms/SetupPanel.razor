@@ -1,0 +1,124 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@if(Section=="Policy")
+{
+    <label>รูปแบบการตรวจ<select @bind="policy.Mode">
+        <option value="Strict">Strict · ตรวจทุกห้อง</option>
+        <option value="Standard">Standard · เสร็จสิ้นได้ทันที</option>
+        <option value="Selective">Selective · ตรวจตามเงื่อนไข</option>
+    </select></label>
+    @if(policy.Mode=="Selective")
+    {
+        <p>ตรวจเมื่อเข้าเงื่อนไขอย่างน้อยหนึ่งข้อ</p>
+        <CheckboxList TValue="Guid" Options="TypeOptions" @bind-Selected="policy.Types" />
+        <label><input type="checkbox" @bind="policy.Vip" /> เตรียมห้อง VIP</label>
+        <label><input type="checkbox" @bind="policy.Repair" /> หลังซ่อม</label>
+    }
+    <button disabled="@(policy.Mode=="Selective"&&!policy.Vip&&!policy.Repair&&policy.Types.Length==0)" @onclick="SavePolicy">บันทึกนโยบาย</button>
+}
+else if(Section=="Rooms")
+{
+    @if (EditId != Guid.Empty)
+    {
+        <label>เลือกห้อง<select value="@room.Id" @onchange="ChooseRoom"><option value="@Guid.Empty">＋ เพิ่มห้องพัก</option>
+        @foreach(var x in Data.Data.Rooms){<option value="@x.Id">@x.Number @(x.TypeId==default?"· ตั้งค่าไม่ครบ":"")</option>}
+        </select></label>
+    }
+    @if(!Data.Data.Floors.Any() || !Data.Data.Types.Any()){<AppFeedback Error="กรุณาสร้างอาคาร ชั้น และประเภทห้องพักก่อน" />}
+    <label>เลขห้อง<input @bind="room.Number" maxlength="32"/></label>
+    <label>อาคาร / ชั้น<select @bind="room.FloorId"><option value="@Guid.Empty">เลือกชั้น</option>
+    @foreach(var f in Data.Data.Floors){<option value="@f.Id">@Data.Data.Buildings.First(x=>x.Id==f.BuildingId).Name · @f.Name</option>}
+    </select></label>
+    <label>ประเภทห้องพัก<select @bind="room.TypeId"><option value="@Guid.Empty">เลือกประเภท</option>
+    @foreach(var t in Data.Data.Types){<option value="@t.Id">@t.Name</option>}
+    </select></label>
+    <p>เว้นว่างเพื่อใช้ค่าตามประเภทห้อง @CurrentType?.Beds</p>
+    <div class="pair">
+        <label>ผู้ใหญ่<input type="number" min="1" @bind="room.Adults" placeholder="@CurrentType?.Adults.ToString()"/></label>
+        <label>เด็ก<input type="number" min="0" @bind="room.Children" placeholder="@CurrentType?.Children.ToString()"/></label>
+    </div>
+    <label>ราคาต่อคืน (THB)<input type="number" min="0" step="0.01" @bind="room.Rate" placeholder="@CurrentType?.Rate.ToString()"/></label>
+    <label><input type="checkbox" @bind="room.Accessible"/> รองรับผู้ใช้รถเข็น</label>
+    <label><input type="checkbox" @bind="room.Smoking"/> สูบบุหรี่ได้</label>
+    <label><input type="checkbox" @bind="room.Active"/> เปิดใช้งาน</label>
+    <h3>สิ่งอำนวยความสะดวก</h3>
+    <CheckboxList TValue="Guid" Options="AmenityOptions" Selected="Effective" SelectedChanged="ids => room.Amenities = ids" />
+    <button class="light" @onclick="ResetDefaults">คืนค่าตามประเภทห้อง</button>
+    <label>ห้องเชื่อม<select multiple @bind="room.Connected">
+        @foreach(var c in Data.Data.Rooms.Where(c=>c.Id!=room.Id)){<option value="@c.Id">@c.Number</option>}
+    </select></label>
+    <label>หมายเหตุภายใน<textarea maxlength="1000" @bind="room.Notes"></textarea></label>
+    <button @onclick="SaveRoom" disabled="@(string.IsNullOrWhiteSpace(room.Number)||room.TypeId==default||room.FloorId==default)">บันทึกห้องพัก</button>
+}
+else
+{
+    @if(Section=="Building")
+    {
+        <div class="tabs"><button class="@(!floor?"chosen":"")" @onclick="()=>Switch(false)">อาคาร</button>
+        <button class="@(floor?"chosen":"")" @onclick="()=>Switch(true)">ชั้น</button></div>
+    }
+    @foreach(var x in Items)
+    {
+        <div class="bar entry"><strong>@x.Name</strong>
+            <button class="link" @onclick="()=>Edit(x)">แก้ไข</button><button class="link danger" @onclick="()=>Remove(x.Id)">ลบ</button>
+        </div>
+    }
+    <h3>@(item.Id==default?"เพิ่มรายการ":"แก้ไขรายการ")</h3>
+    <label>ชื่อ<input @bind="item.Name" maxlength="100" /></label>
+    @if(floor)
+    {
+        <label>อาคาร<select @bind="item.BuildingId"><option value="@Guid.Empty">เลือกอาคาร</option>
+        @foreach(var x in Data.Data.Buildings){<option value="@x.Id">@x.Name</option>}
+        </select></label>
+    }
+    @if(Section=="Building"){<label>ลำดับ<input type="number" @bind="item.Order"/></label>}
+    @if(Section=="Type")
+    {
+        <label>รูปแบบเตียง<input @bind="item.Beds" maxlength="200"/></label>
+        <div class="pair"><label>ผู้ใหญ่<input type="number" min="1" @bind="item.Adults"/></label>
+        <label>เด็ก<input type="number" min="0" @bind="item.Children"/></label></div>
+        <label>ราคาต่อคืน (THB)<input type="number" min="0" step="0.01" @bind="item.Rate"/></label>
+        <CheckboxList TValue="Guid" Options="AmenityOptions" @bind-Selected="item.Amenities" />
+    }
+    <button @onclick="SaveItem">บันทึก</button>
+}
+@code {
+    [CascadingParameter] private AppModal Modal { get; set; } = null!;
+    [Parameter,EditorRequired] public SetupResponse Data {get;set;}=null!;
+    [Parameter] public string Section {get;set;}="";
+    [Parameter] public Guid? EditId {get;set;}
+    [Parameter] public EventCallback<IRoomWrite> Submit {get;set;}
+    private readonly CommandForm form=new();
+    private bool floor;
+    private SetupItem item=new();
+    private RoomInput room=new();
+    private PolicyInput policy=new();
+    private SetupItem? CurrentType=>Data.Data.Types.FirstOrDefault(t=>t.Id==room.TypeId);
+    private IEnumerable<(Guid, string)> TypeOptions => Data.Data.Types.Select(t => (t.Id, t.Name));
+    private IEnumerable<(Guid, string)> AmenityOptions => Data.Data.Amenities.Select(a => (a.Id, a.Name));
+    private Guid[] Effective=>room.Amenities??CurrentType?.Amenities??[];
+    private SetupItem[] Items=>Section switch { "Amenity"=>Data.Data.Amenities, "Type"=>Data.Data.Types, _=>floor?Data.Data.Floors:Data.Data.Buildings};
+    private WriteStamp Stamp(object value)=>form.Stamp(value,Data.Data.Versions,Data.Data.Revision);
+    protected override void OnInitialized(){policy=Data.Policy with {};SelectRoom(EditId??Guid.Empty);}
+    private void ResetDefaults(){room.Rate=null;room.Adults=null;room.Children=null;room.Amenities=null;}
+    private void SelectRoom(Guid id)=>room=Data.Data.Rooms.FirstOrDefault(r=>r.Id==id) is {} x?x with {}:new();
+    private async Task ChooseRoom(ChangeEventArgs e){if(await Modal.ConfirmDiscardAsync())SelectRoom(Guid.Parse(e.Value!.ToString()!));}
+    private async Task Switch(bool value){if(await Modal.ConfirmDiscardAsync()){floor=value;item=new();}}
+    private async Task Edit(SetupItem x){if(await Modal.ConfirmDiscardAsync())item=x with {};}
+    private async Task Remove(Guid id)
+    {
+        if(await JS.InvokeAsync<bool>("confirm","ลบรายการนี้?")) await Submit.InvokeAsync(new RemoveSetupItemRequest(default,Stamp(id),new(id)));
+    }
+    private Task SavePolicy()=>Submit.InvokeAsync(new SavePolicyRequest(default,Stamp(policy),policy));
+    private Task SaveRoom()=>Submit.InvokeAsync(new SaveRoomRequest(room.Id,Stamp(room),room));
+    private Task SaveItem()
+    {
+        var stamp=Stamp(new{Section,floor,item});
+        IRoomWrite request=Section switch {
+            "Type"=>new SaveRoomTypeRequest(default,stamp,item),
+            "Amenity"=>new SaveAmenityRequest(default,stamp,item),
+            _=>floor?new SaveFloorRequest(default,stamp,item):new SaveBuildingRequest(default,stamp,item)
+        };
+        return Submit.InvokeAsync(request);
+    }
+}

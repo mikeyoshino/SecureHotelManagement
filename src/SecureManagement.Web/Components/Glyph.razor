@@ -1,0 +1,7 @@
+<svg class="ic" width="@Size" height="@Size" aria-hidden="true" focusable="false">
+    <use href="@($"stayline.svg#i{Name}")"></use>
+</svg>
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 18;
+}

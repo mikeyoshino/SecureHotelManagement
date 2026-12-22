@@ -1,0 +1,27 @@
+<form class="@(Shortcut == null ? "search" : "searchtop")" @onsubmit="OnSearch" @onsubmit:preventDefault>
+    @if (Shortcut == null)
+    {
+        <button type="submit" aria-label="ค้นหา"><Glyph Name="Search" Size="16" /></button>
+    }
+    else
+    {
+        <Glyph Name="Search" Size="17" />
+    }
+    <input id="@Id" type="search" aria-label="@Label" placeholder="@Placeholder" maxlength="@MaxLength"
+           @bind:get="Value" @bind:set="ValueChanged.InvokeAsync" @bind:event="oninput" />
+    @if (Shortcut != null)
+    {
+        <kbd>@Shortcut</kbd>
+    }
+</form>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public int MaxLength { get; set; } = 100;
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnSearch { get; set; }
+}

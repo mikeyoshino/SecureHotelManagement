@@ -1,0 +1,28 @@
+<div class="table-wrap card">
+    <table aria-label="แผนผังสถานะห้อง">
+        <thead>
+            <tr>
+                <th>เลขห้อง</th><th>ประเภทห้อง</th><th>ชั้น</th><th>ความจุ</th>
+                <th>การเข้าพัก</th><th>สถานะห้อง</th><th aria-label="รายละเอียด"></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var row in Rows)
+        {
+            <tr @key="row.Id" @onclick="() => Open.InvokeAsync(row.Id)">
+                <td><b>#@row.Number</b></td>
+                <td>@row.Type</td>
+                <td>@row.Location</td>
+                <td title="ผู้ใหญ่ @row.Adults · เด็ก @row.Children">@(row.Configured ? $"{row.Adults + row.Children} คน" : "—")</td>
+                <td>@(row.Occupied ? "มีผู้เข้าพัก" : "ไม่มีผู้เข้าพัก")</td>
+                <td><RoomStatus Row="row" HideOccupancy="true" /></td>
+                <td><button class="icon" aria-label="ดูห้อง @row.Number" @onclick:stopPropagation @onclick="() => Open.InvokeAsync(row.Id)"><Glyph Name="MoreVertical" /></button></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+@code {
+    [Parameter, EditorRequired] public BoardRow[] Rows { get; set; } = [];
+    [Parameter] public EventCallback<Guid> Open { get; set; }
+}

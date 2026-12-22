@@ -1,0 +1,9 @@
+@model string
+<h1>Staff sign in</h1>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@Model" />
+    <label>Username<input name="username" required autocomplete="username" /></label>
+    <label>Password<input name="password" type="password" required autocomplete="current-password" /></label>
+    <button>Sign in</button>
+</form>

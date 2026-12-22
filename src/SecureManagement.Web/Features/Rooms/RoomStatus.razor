@@ -1,0 +1,23 @@
+@if(!HideOccupancy){<span class="status @(Row.Occupied ? "blue" : "")">@(Row.Occupied?"มีผู้พัก":"ว่าง")</span>}
+@if (!Row.Active) { <span class="status">เลิกใช้</span> }
+else if (!Row.Configured) { <span class="status orange">! ตั้งค่าไม่ครบ</span> }
+else
+{
+    <span class="status @(Row.Ready?"green":Row.Cleaning=="Cleaning"?"blue":Row.Cleaning=="Clean"?"":"orange")">
+        @(Row.Ready?"พร้อมเข้าพัก":Label(Row.Cleaning))
+    </span>
+}
+@if(Row.Mode!="InService"){<span class="status @(Row.Mode=="OOO"?"red":"orange")">⚒ @Row.Mode</span>}
+@if(Row.Overdue){<span class="status red">! เกินกำหนด</span>}
+else if(Row.DueOut){<span class="status orange">ออกวันนี้</span>}
+@if(Row.Dnd){<span class="status red">⊘ ห้ามรบกวน</span>}
+@if(Row.Urgent){<span class="status red">! ด่วน</span>}
+@code {
+    [Parameter] public bool HideOccupancy {get;set;}
+    [Parameter,EditorRequired] public BoardRow Row {get;set;}=null!;
+    public static string Label(string value)=>value switch
+    {
+        "Cleaning"=>"กำลังทำ","PendingInspection"=>"รอตรวจ","Clean"=>"สะอาด","Rework"=>"ส่งกลับแก้",
+        _=>"รอทำความสะอาด"
+    };
+}

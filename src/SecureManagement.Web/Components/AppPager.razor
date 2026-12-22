@@ -1,0 +1,44 @@
+<nav class="pager" aria-label="@Label">
+    <button type="button" class="btn" disabled="@(Current == 1)" @onclick="() => Go.InvokeAsync(Current - 1)"><Glyph Name="ChevronLeft" Size="15" /> ก่อนหน้า</button>
+    <div>
+        @foreach (var n in Pages())
+        {
+            @if (n == 0) { <span>…</span> }
+            else
+            {
+                <button type="button" aria-label="หน้า @n" aria-current="@(n == Current ? "page" : null)" @onclick="() => Go.InvokeAsync(n)">@n</button>
+            }
+        }
+    </div>
+    <button type="button" class="btn" disabled="@(Current >= Last)" @onclick="() => Go.InvokeAsync(Current + 1)">ถัดไป <Glyph Name="ChevronRight" Size="15" /></button>
+</nav>
+@code {
+    [Parameter] public string Label { get; set; } = "หน้ารายการ";
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public int Total { get; set; }
+    [Parameter, EditorRequired] public int PageSize { get; set; }
+    [Parameter] public EventCallback<int> Go { get; set; }
+
+    private int Last => Total <= 0 ? 1 : 1 + (Total - 1) / PageSize;
+    private int Current => Math.Clamp(Page, 1, Last);
+
+    protected override void OnParametersSet() => ArgumentOutOfRangeException.ThrowIfNegativeOrZero(PageSize);
+
+    private IEnumerable<int> Pages()
+    {
+        if (Last <= 7)
+        {
+            for (var n = 1; n <= Last; n++) yield return n;
+            yield break;
+        }
+
+        // Keep the first, last and neighbouring pages. Zero marks an ellipsis.
+        var start = Math.Max(2, Current - 1);
+        var end = Current >= Last - 1 ? Last - 1 : Current + 1;
+        yield return 1;
+        if (start > 2) yield return 0;
+        for (var n = start; n <= end; n++) yield return n;
+        if (end < Last - 1) yield return 0;
+        yield return Last;
+    }
+}

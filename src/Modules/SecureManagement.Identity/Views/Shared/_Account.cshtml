@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Staff access · Stayline</title>
+<style>
+body {margin:0;background:#f0f1f3;color:#2b2f38;display:grid;place-items:center;min-height:100vh;font:15px/1.55 "Segoe UI",sans-serif}
+main {padding:clamp(24px,5vw,48px);background:white;width:min(360px,76vw);border:1px solid #e3e5e9;border-radius:14px}
+small {font-weight:700;letter-spacing:.12em} h1 {font-size:23px}
+label {display:block;margin:16px 0} input,button {font:inherit;padding:12px;border:1px solid #d0d3d9;border-radius:6px;width:100%;box-sizing:border-box}
+button {color:white;background:#1366d9;cursor:pointer} a {color:#1366d9} code {overflow-wrap:anywhere}
+.validation-summary-errors {color:#a43218}
+</style>
+</head>
+<body><main><div style="display:flex;align-items:center;gap:10px;font-size:25px;font-weight:700;letter-spacing:-1px">
+<svg viewBox="0 0 40 40" width="37" height="37" fill="none" aria-hidden="true"><rect width="40" height="40" fill="#1570ef" rx="11"/><path stroke="white" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" d="M10 29V18a10 10 0 0 1 20 0v11M16 29V18a4 4 0 0 1 8 0v11M22.5 26h1.5"/></svg> Stayline
+</div>
+@Html.ValidationSummary()
+@RenderBody()
+</main></body></html>

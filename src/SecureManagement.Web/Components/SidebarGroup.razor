@@ -1,0 +1,19 @@
+<button type="button" class="@(Active ? "group on" : "group")" aria-controls="@Id"
+        aria-expanded="@(Expanded ? "true" : "false")" @onclick="() => ExpandedChanged.InvokeAsync(!Expanded)">
+    <Glyph Name="@Icon" /> @Title <Glyph Name="ChevronRight" Size="14" />
+</button>
+<div id="@Id" class="submenu" inert="@(!Expanded)">
+    <div>
+        <div class="sub">@ChildContent</div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter] public bool Active { get; set; }
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

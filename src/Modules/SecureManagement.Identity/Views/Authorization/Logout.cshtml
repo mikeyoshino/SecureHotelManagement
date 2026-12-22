@@ -1,0 +1,12 @@
+<h1>Finish signing out</h1>
+<form method="post" action="/connect/logout">
+    @Html.AntiForgeryToken()
+    @foreach (var key in new[] { "id_token_hint", "post_logout_redirect_uri", "state", "client_id" })
+    {
+        if (Context.Request.Query.TryGetValue(key, out var value))
+        {
+            <input type="hidden" name="@key" value="@value" />
+        }
+    }
+    <button type="submit">Sign out of this device</button>
+</form>

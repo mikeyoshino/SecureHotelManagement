@@ -1,0 +1,89 @@
+@using static SecureManagement.Contracts.Rooms.StaffPermissions
+<div class="shell @(collapsed ? "compact" : "") @(mobile ? "mobile-open" : "")">
+    @if (mobile) { <button class="shade" aria-label="ปิดเมนู" @onclick="() => mobile = false"></button> }
+    <aside>
+        <div class="brand">
+            <StaylineBrand />
+            <button class="icon" aria-label="ยุบเมนู" @onclick="Collapse"><Glyph Name="PanelLeft" /></button>
+        </div>
+        <nav aria-label="เมนูหลัก">
+            <small>งานประจำวัน</small>
+            <SidebarGroup Id="rooms-menu" Title="ห้องพักและแม่บ้าน" Icon="Brush" Active="true" @bind-Expanded="roomsOpen">
+                @foreach (var item in Menus)
+                {
+                    <button aria-current="@(Queue == item.Key ? "page" : null)" @onclick="() => Navigate(item.Key)">@item.Name</button>
+                }
+            </SidebarGroup>
+            @if (Has(Setup))
+            {
+                <small>ระบบ</small>
+                <SidebarGroup Id="setup-menu" Title="ตั้งค่าห้องพัก" Icon="Settings" @bind-Expanded="settingsOpen">
+                    @foreach (var entry in SetupMenu)
+                    {
+                        <button @onclick="() => Configure(entry.Key)">@entry.Value</button>
+                    }
+                </SidebarGroup>
+            }
+        </nav>
+        <div class="profile">
+            <a href="https://localhost:7241/account/enroll" aria-label="Authenticator" title="ตั้งค่าแอปยืนยันตัวตน">
+                <span class="avatar">@(Data.StaffName.Length > 0 ? Data.StaffName[..1].ToUpperInvariant() : "S")</span>
+                <span><b>@(Data.StaffName.Length > 0 ? Data.StaffName : "บัญชีของฉัน")</b><small>@Role</small></span>
+            </a>
+            <form action="/session/logout" method="post">
+                <AntiforgeryToken />
+                <button class="icon" aria-label="Sign out" title="ออกจากระบบ"><Glyph Name="LogOut" /></button>
+            </form>
+        </div>
+    </aside>
+    <div class="workspace">
+        <header class="top">
+            <button class="icon menu-toggle" aria-label="เปิดเมนู" @onclick="Expand"><Glyph Name="Menu" /></button>
+            <AppSearch Id="room-shortcut" Label="ค้นหาห้องและงาน" Placeholder="ค้นหาเลขห้อง ประเภท หรืองาน"
+                       Shortcut="Ctrl K" @bind-Value="search" OnSearch="SubmitSearch" />
+            <span class="branch"><span class="branch-logo"><Glyph Name="Hotel" /></span><b>@Data.Hotel</b><Glyph Name="LockKeyhole" Size="14" /></span>
+            <span class="role"><Glyph Name="BriefcaseBusiness" /><span><small>บทบาทปัจจุบัน</small><b>@Role</b></span></span>
+            <span class="divider"></span>
+            @if (Has(Setup))
+            {
+                <button class="quick icon add-room" title="เพิ่มห้อง" aria-label="เพิ่มห้องด่วน" @onclick="Create"><Glyph Name="Plus" /></button>
+            }
+            <button class="icon" aria-label="Refresh" title="รีเฟรช" @onclick="Refresh"><Glyph Name="RefreshCcw" /></button>
+        </header>
+        <main class="work">
+            <div class="crumb">
+                <button @onclick="Expand">ห้องพักและแม่บ้าน <Glyph Name="ChevronDown" Size="14" /></button>
+                <Glyph Name="ChevronRight" Size="13" />
+                <button aria-expanded="@help" @onclick="() => help = !help">วิธีใช้</button>
+            </div>
+            @if (help)
+            {
+                <p class="hint">เลือกห้องเพื่อดูรายละเอียดและงานที่ทำได้ ใช้ตัวกรองเพื่อเลือกอาคาร ชั้น หรือสถานะ กด Ctrl K เพื่อค้นหา และกด Esc เพื่อปิดรายละเอียด</p>
+            }
+            @ChildContent
+        </main>
+    </div>
+</div>
+@code {
+    [Parameter, EditorRequired] public BoardResponse Data { get; set; } = null!;
+    [Parameter] public string? Queue { get; set; }
+    [Parameter, EditorRequired] public IEnumerable<(string? Key, string Name)> Menus { get; set; } = [];
+    [Parameter, EditorRequired] public Dictionary<string,string> SetupMenu { get; set; } = [];
+    [Parameter] public EventCallback<string?> OnQueue { get; set; }
+    [Parameter] public EventCallback<string> OnSetup { get; set; }
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+    [Parameter] public EventCallback Create { get; set; }
+    [Parameter] public EventCallback Refresh { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private bool collapsed, mobile, settingsOpen, help;
+    private bool roomsOpen = true;
+    private string? search;
+    private bool Has(string permission) => Data.Capabilities.Contains(permission);
+    private string Role => Has(Setup) ? "ผู้จัดการสาขา" : Has(Assign) ? "หัวหน้าแม่บ้าน" :
+        Has(Assigned) ? "แม่บ้าน" : Has(Repair) ? "ช่างซ่อมบำรุง" : Has(StaffPermissions.Guests) ? "แผนกต้อนรับ" : "ดูข้อมูลเท่านั้น";
+    private void Collapse() { mobile = false; collapsed = true; }
+    private void Expand() { collapsed = false; mobile = true; roomsOpen = true; }
+    private Task Navigate(string? key) { mobile = false; return OnQueue.InvokeAsync(key); }
+    private Task Configure(string key) { mobile = false; return OnSetup.InvokeAsync(key); }
+    private Task SubmitSearch() => OnSearch.InvokeAsync(search ?? "");
+}

@@ -1,0 +1,15 @@
+<Solution>
+  <Project Path="src/Modules/SecureManagement.Housekeeping/SecureManagement.Housekeeping.csproj" />
+  <Project Path="src/Modules/SecureManagement.Maintenance/SecureManagement.Maintenance.csproj" />
+  <Project Path="src/Modules/SecureManagement.Guests/SecureManagement.Guests.csproj" />
+  <Project Path="src/Modules/SecureManagement.Reservations/SecureManagement.Reservations.csproj" />
+  <Project Path="src/SecureManagement.Web/SecureManagement.Web.csproj" />
+  <Project Path="src/SecureManagement.Api/SecureManagement.Api.csproj" />
+  <Project Path="src/SecureManagement.SharedKernel/SecureManagement.SharedKernel.csproj" />
+  <Project Path="src/SecureManagement.Infrastructure/SecureManagement.Infrastructure.csproj" />
+  <Project Path="src/Modules/SecureManagement.Identity/SecureManagement.Identity.csproj" />
+  <Project Path="src/Modules/SecureManagement.Rooms/SecureManagement.Rooms.csproj" />
+  <Project Path="src/SecureManagement.Contracts/SecureManagement.Contracts.csproj" />
+  <Project Path="tests/SecureManagement.Tests/SecureManagement.Tests.csproj" />
+  <Project Path="tests/SecureManagement.IntegrationTests/SecureManagement.IntegrationTests.csproj" />
+</Solution>

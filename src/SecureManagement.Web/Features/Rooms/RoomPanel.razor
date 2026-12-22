@@ -1,0 +1,130 @@
+<div class="summary">
+    <div class="detail-row"><span>สถานะการพัก</span><span>@(Detail.Room.Occupied ? "มีผู้พัก" : "ว่าง")</span></div>
+    <div class="detail-row"><span>แม่บ้าน / ช่าง</span><span><RoomStatus Row="Detail.Room" HideOccupancy="true"/></span></div>
+    <div class="detail-row"><span>ผู้รับผิดชอบ</span><span>@(Detail.Room.Worker ?? "ยังไม่มอบหมาย")</span></div>
+    <small>@Detail.Room.Location · ผู้ใหญ่ @Detail.Room.Adults · เด็ก @Detail.Room.Children @(Detail.Room.Accessible?"· รองรับรถเข็น":"") @(Detail.Room.Smoking?"· สูบบุหรี่ได้":"")</small>
+    @if(Detail.Room.Task!=null)
+    {
+        <p>@Detail.Room.Task</p>
+        @if(Detail.Room.Review){<p>ต้องตรวจรับหลังทำความสะอาด</p>}
+        @if(Detail.Room.Defect!=null){<p class="orange">@Detail.Room.Defect</p>}
+    }
+    @if(Detail.Estimate!=null){<p class="orange">@Detail.Warning · คาดว่าจะคืนห้อง @Detail.Estimate</p>}
+    @if(Detail.Deferred){<p>ทำห้องหลังซ่อมเมื่อผู้เข้าพักออก</p>}
+</div>
+<div class="action-grid">
+    @foreach (var name in Detail.Actions.Where(Labels.ContainsKey))
+    {
+        <button class="@(action==name?"":"light")" @onclick="()=>Select(name)">
+            <Glyph Name="@ActionIcon(name)" Size="16" /> @(name=="FinishCleaning" && !Detail.Room.Review?"เสร็จสิ้น":Labels[name])
+        </button>
+    }
+    @if(Allowed("SaveRoom")){<button class="light" @onclick="Edit"><Glyph Name="Settings" Size="16" /> ตั้งค่าห้องพัก</button>}
+</div>
+@if(action is "SendToCleaning" or "AssignWorker" or "StartCleaning" or "FinishCleaning" or "InspectRoom")
+{
+    <h3>@(action=="FinishCleaning"&&!Detail.Room.Review?"เสร็จสิ้น":Labels[action])</h3>
+    @if(action=="AssignWorker")
+    {
+        <label>ผู้รับผิดชอบ<select @bind="work.Worker"><option value="@Guid.Empty">เลือกพนักงาน</option>
+        @foreach(var w in Detail.Workers){<option value="@w.Id">@w.Name</option>}
+        </select></label>
+        <label>รายละเอียดงาน<input maxlength="300" @bind="work.Task"/></label>
+        @if(Detail.Room.Cleaning=="Cleaning")
+        {
+            <label>เหตุผลที่เปลี่ยน<input @bind="work.Reason"/></label>
+            <label><input type="checkbox" @bind="work.Confirm"/> ยืนยันการเปลี่ยนผู้รับผิดชอบ</label>
+        }
+    }
+    @if(action is "SendToCleaning" or "AssignWorker"){<label><input type="checkbox" @bind="work.Urgent"/> งานด่วน</label>}
+    @if(action=="InspectRoom")
+    {
+        <label>เหตุผลเมื่อส่งกลับแก้<input maxlength="500" @bind="work.Reason"/></label>
+        <button @onclick="()=>Inspect(true)">ผ่านการตรวจ</button>
+        <button class="light" @onclick="()=>Inspect(false)" disabled="@string.IsNullOrWhiteSpace(work.Reason)">ส่งกลับแก้</button>
+    }
+    else{<button @onclick="Save">ยืนยัน</button>}
+}
+@if(Detail.Repairs!=null)
+{
+    @foreach(var t in Detail.Repairs)
+    {
+        <div class="entry"><strong>@t.Issue @(t.Urgent?"· ด่วน":"")</strong>
+        <p>@t.Equipment @t.Team @t.Notes</p>
+        @if(!t.Complete){<button class="light" @onclick="()=>Complete(t.Id)">บันทึกซ่อมเสร็จ</button>}
+        else{<span class="status green">ซ่อมเสร็จแล้ว</span>}</div>
+    }
+}
+@if(action is "ReportRepair" or "CloseRoom" or "ReturnRoom")
+{
+    <h3>@Labels[action]</h3>
+    @if(action=="CloseRoom")
+    {
+        <label>สถานะ<select @bind="repair.Mode"><option value="OOO">OOO · งดขาย</option><option value="OOS">OOS · ใช้ได้โดยรับทราบ</option></select></label>
+        <label>เหตุผล<input @bind="repair.Reason"/></label>
+        <label>คาดว่าจะคืนห้อง<input type="date" @bind="repair.Estimate"/></label>
+        <label>งานซ่อม<select @bind="repair.TicketId"><option value="@Guid.Empty">แจ้งซ่อมใหม่</option>
+        @foreach(var t in Detail.Repairs!.Where(t=>!t.Complete)){<option value="@t.Id">@t.Issue</option>}
+        </select></label>
+    }
+    @if(action=="ReturnRoom"){<label><input type="checkbox" @bind="repair.Confirm"/> ยืนยันซ่อมเสร็จและคืนห้อง</label>}
+    else if(repair.TicketId==default)
+    {
+        <label>ปัญหาที่พบ<input @bind="repair.Issue"/></label>
+        <label>อุปกรณ์<input @bind="repair.Equipment"/></label>
+        <label>ทีมรับผิดชอบ<input @bind="repair.Team"/></label>
+        <label>หมายเหตุ<textarea @bind="repair.Notes"></textarea></label>
+        <label><input type="checkbox" @bind="repair.Urgent"/> งานด่วน</label>
+    }
+    <button @onclick="Save">ยืนยัน</button>
+}
+@if(Detail.Reservations!=null)
+{
+    <FrontDeskPanel Detail="Detail" Submit="Submit" />
+}
+@code {
+    [Parameter,EditorRequired] public RoomDrawer Detail {get;set;}=null!;
+    [Parameter] public EventCallback<IRoomWrite> Submit {get;set;}
+    [Parameter] public EventCallback Edit {get;set;}
+    private bool Allowed(string value)=>Detail.Actions.Contains(value);
+    private readonly CommandForm form=new();
+    private string action="";
+    private WorkInput work=new();
+    private RepairInput repair=new();
+    private static readonly Dictionary<string,string> Labels=new(){
+        ["SendToCleaning"]="ส่งทำห้อง",["AssignWorker"]="มอบหมายแม่บ้าน",["StartCleaning"]="เริ่มทำ",
+        ["FinishCleaning"]="ส่งตรวจ",["InspectRoom"]="ตรวจรับห้อง",["ReportRepair"]="แจ้งซ่อม",
+        ["CloseRoom"]="ปิดห้อง",["ReturnRoom"]="คืนห้อง"};
+    protected override void OnInitialized()
+    {
+        repair.Estimate=Detail.Today;
+        work.Task=Detail.Room.Task??work.Task; work.Urgent=Detail.Room.Urgent;
+    }
+    private static string ActionIcon(string name) => name switch
+    {
+        "AssignWorker" => "Users", "ReportRepair" => "Wrench", "CloseRoom" => "Ban",
+        "ReturnRoom" => "DoorOpen", "InspectRoom" => "ClipboardCheck", "FinishCleaning" => "Check",
+        _ => "Brush"
+    };
+    private void Select(string name){action=name;repair.TicketId=default;}
+    private Task Inspect(bool pass){work.Pass=pass;return Save();}
+    private Task Complete(Guid ticket){action="CompleteRepair";repair.TicketId=ticket;return Save();}
+    private Task Save()
+    {
+        var id=Detail.Room.Id;
+        var stamp=form.Stamp(new{action,work,repair},[new(id,Detail.Room.Version)],0);
+        IRoomWrite request=action switch {
+            "SendToCleaning"=>new SendToCleaningRequest(id,stamp,work),
+            "AssignWorker"=>new AssignWorkerRequest(id,stamp,work),
+            "StartCleaning"=>new StartCleaningRequest(id,stamp,work),
+            "FinishCleaning"=>new FinishCleaningRequest(id,stamp,work),
+            "InspectRoom"=>new InspectRoomRequest(id,stamp,work),
+            "ReportRepair"=>new ReportRepairRequest(id,stamp,repair),
+            "CompleteRepair"=>new CompleteRepairRequest(id,stamp,repair),
+            "CloseRoom"=>new CloseRoomRequest(id,stamp,repair),
+            "ReturnRoom"=>new ReturnRoomRequest(id,stamp,repair),
+            _=>throw new InvalidOperationException()
+        };
+        return Submit.InvokeAsync(request);
+    }
+}

@@ -1,0 +1,20 @@
+@foreach (var group in Rows.GroupBy(x => x.FloorId))
+{
+    <h3 class="floor-title">@group.First().Location</h3>
+    <div class="tiles">
+        @foreach (var row in group)
+        {
+            <button @key="row.Id" class="tile card" @onclick="() => Open.InvokeAsync(row.Id)">
+                <span class="between"><b>@row.Number</b><Glyph Name="@(row.Occupied ? "BedDouble" : row.Mode != "InService" ? "Wrench" : "DoorOpen")" /></span>
+                <small>@row.Type · @(row.Occupied ? "มีแขก" : "ว่าง")</small>
+                <span><RoomStatus Row="row" HideOccupancy="true" /></span>
+                <small>@(row.Worker ?? row.Task ?? (row.Cleaning == "Clean" ? "ไม่มีงานค้าง" : "ยังไม่มอบหมาย"))</small>
+                @if (row.Defect != null) { <small class="orange">@row.Defect</small> }
+            </button>
+        }
+    </div>
+}
+@code {
+    [Parameter, EditorRequired] public BoardRow[] Rows { get; set; } = [];
+    [Parameter] public EventCallback<Guid> Open { get; set; }
+}

@@ -1,0 +1,11 @@
+@if (Message is not null)
+{
+    <AppFeedback Error="@Message" />
+    @if (Message.StartsWith("Session expired"))
+    {
+        <a href="/session/login" data-enhance-nav="false">Staff sign in</a>
+    }
+}
+@code {
+    [Parameter] public string? Message { get; set; }
+}

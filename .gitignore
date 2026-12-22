@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.pfx
+*.key
+.env*
+.local/
+.superpowers/
+TestResults/
+*.log
+*.trx
+playwright-report/

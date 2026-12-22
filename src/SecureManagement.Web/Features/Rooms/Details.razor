@@ -1,0 +1,4 @@
+@page "/rooms/{Id:guid}"
+@attribute [Authorize]
+<SecureManagement.Web.Features.Rooms.List InitialId="Id" @key="Id"/>
+@code { [Parameter] public Guid Id { get; set; } }

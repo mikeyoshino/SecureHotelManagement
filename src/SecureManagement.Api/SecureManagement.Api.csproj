@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><UserSecretsId>SecureManagement-Api</UserSecretsId></PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SecureManagement.Tests" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Housekeeping/SecureManagement.Housekeeping.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Maintenance/SecureManagement.Maintenance.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Guests/SecureManagement.Guests.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Reservations/SecureManagement.Reservations.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/Modules/SecureManagement.Rooms/SecureManagement.Rooms.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/Modules/SecureManagement.Identity/SecureManagement.Identity.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/SecureManagement.Infrastructure/SecureManagement.Infrastructure.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/SecureManagement.SharedKernel/SecureManagement.SharedKernel.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="OpenIddict.EntityFrameworkCore" />
+    <PackageReference Include="OpenIddict.Validation.ServerIntegration" />
+  </ItemGroup>
+</Project>

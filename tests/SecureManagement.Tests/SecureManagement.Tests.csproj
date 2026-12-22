@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Modules/SecureManagement.Housekeeping/SecureManagement.Housekeeping.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Maintenance/SecureManagement.Maintenance.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Guests/SecureManagement.Guests.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Reservations/SecureManagement.Reservations.csproj" />
+    <ProjectReference Include="../../src/SecureManagement.Api/SecureManagement.Api.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../src/SecureManagement.Contracts/SecureManagement.Contracts.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Rooms/SecureManagement.Rooms.csproj" />
+    <ProjectReference Include="../../src/SecureManagement.Infrastructure/SecureManagement.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/SecureManagement.Web/SecureManagement.Web.csproj" />
+    <ProjectReference Include="../../src/Modules/SecureManagement.Identity/SecureManagement.Identity.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,72 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<dialog @ref="dialog" id="@Id" class="app-modal @(Drawer ? "drawer" : "centered")" aria-labelledby="@(Id + "-title")">
+    <div class="bar">
+        <div>
+            <h2 id="@(Id + "-title")">@Title</h2>
+            @if (!string.IsNullOrWhiteSpace(Subtitle)) { <small>@Subtitle</small> }
+        </div>
+        <button type="button" class="icon" aria-label="@CloseLabel" disabled="@CloseDisabled"
+                @onclick="RequestClose"><Glyph Name="X" /></button>
+    </div>
+    @if (Loading)
+    {
+        <div class="modal-loading" role="status">
+            <span aria-hidden="true"></span>@LoadingText
+        </div>
+    }
+    else if (LoadError != null)
+    {
+        <AppFeedback Error="@LoadError" />
+        @if (OnRetry.HasDelegate) { <button type="button" @onclick="OnRetry">ลองใหม่</button> }
+    }
+    else
+    {
+        <CascadingValue Value="@this" IsFixed="true">@ChildContent</CascadingValue>
+    }
+</dialog>
+
+@code {
+    [Parameter] public string Id { get; set; } = $"modal-{Guid.NewGuid():N}";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public bool Drawer { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public string LoadingText { get; set; } = "กำลังโหลด…";
+    [Parameter] public string? LoadError { get; set; }
+    [Parameter] public EventCallback OnRetry { get; set; }
+    [Parameter] public string CloseLabel { get; set; } = "ปิด";
+    [Parameter] public bool CloseDisabled { get; set; }
+    [Parameter] public bool ConfirmDiscard { get; set; }
+    [Parameter, EditorRequired] public EventCallback OnClosed { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference dialog;
+    public bool Closing { get; private set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await JS.InvokeVoidAsync("appModal.open", dialog);
+    }
+
+    public ValueTask<bool> IsDirtyAsync() => JS.InvokeAsync<bool>("appModal.dirty", dialog);
+    public ValueTask MarkCleanAsync() => JS.InvokeVoidAsync("appModal.saved", dialog);
+    public ValueTask<bool> ConfirmDiscardAsync() => JS.InvokeAsync<bool>("appModal.discard", dialog);
+
+    private async Task RequestClose()
+    {
+        if (CloseDisabled || Closing) return;
+        if (ConfirmDiscard && !await ConfirmDiscardAsync()) return;
+        await CloseAsync();
+    }
+
+    // Used after a successful save or filter submission, when there are no edits to discard.
+    public async Task CloseAsync()
+    {
+        if (Closing) return;
+        Closing = true;
+        await JS.InvokeVoidAsync("appModal.close", dialog);
+        await OnClosed.InvokeAsync();
+    }
+}

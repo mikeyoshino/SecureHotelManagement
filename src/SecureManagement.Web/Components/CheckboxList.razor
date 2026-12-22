@@ -1,0 +1,23 @@
+@typeparam TValue where TValue : notnull
+
+@foreach (var option in Options)
+{
+    <label @key="option.Value">
+        <input type="checkbox" checked="@Selected.Contains(option.Value)"
+               @onchange="e => Change(option.Value, e.Value is true)" /> @option.Label
+    </label>
+}
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<(TValue Value, string Label)> Options { get; set; } = [];
+    [Parameter, EditorRequired] public TValue[] Selected { get; set; } = [];
+    [Parameter] public EventCallback<TValue[]> SelectedChanged { get; set; }
+
+    private Task Change(TValue value, bool isChecked)
+    {
+        if (Selected.Contains(value) == isChecked) return Task.CompletedTask;
+        return SelectedChanged.InvokeAsync(isChecked
+            ? [.. Selected, value]
+            : Selected.Where(x => !EqualityComparer<TValue>.Default.Equals(x, value)).ToArray());
+    }
+}

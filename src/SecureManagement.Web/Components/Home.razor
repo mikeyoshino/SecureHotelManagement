@@ -1,0 +1,5 @@
+@page "/"
+<AuthorizeView>
+    <Authorized><SecureManagement.Web.Features.Rooms.List /></Authorized>
+    <NotAuthorized><StaffWelcome /></NotAuthorized>
+</AuthorizeView>
